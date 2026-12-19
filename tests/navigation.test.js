@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
-import { planSafeRoute, routeIsClear } from '../src/navigation.js';
+import { clampPointToRadius, planSafeRoute, routeIsClear } from '../src/navigation.js';
 
 function assertRouteClears(curve, obstacles, shipRadius) {
   assert.ok(curve, 'expected a safe route');
   assert.ok(routeIsClear(curve, obstacles, shipRadius), 'route intersects an obstacle');
 }
+
+test('keeps manual flight positions inside the solar-system boundary', () => {
+  const position = new Vector3(30, 40, 0);
+
+  assert.equal(clampPointToRadius(position, 10), true);
+  assert.ok(Math.abs(position.length() - 10) < 1e-9);
+  assert.equal(clampPointToRadius(position, 10), false);
+});
 
 test('plans a deterministic detour around an asteroid on the direct route', () => {
   const start = new Vector3(-5, 0, 0);

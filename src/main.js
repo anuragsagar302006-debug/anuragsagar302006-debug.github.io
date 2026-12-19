@@ -42,7 +42,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { planSafeRoute, segmentIsClear } from './navigation.js';
+import { clampPointToRadius, planSafeRoute, segmentIsClear } from './navigation.js';
 import './style.css';
 
 const planets = [
@@ -124,6 +124,13 @@ const planets = [
   },
 ];
 
+const manualFlightBoundaryRadius = Math.max(...planets.map(planet => (
+  planet.orbit + Math.max(
+    planet.radius * (planet.rings ? 2.18 : 1),
+    ...(planet.moons ?? []).map(moon => moon.orbit + moon.radius),
+  )
+))) + 4;
+
 const canvas = document.querySelector('#solar-canvas');
 const labelsRoot = document.querySelector('#planet-labels');
 const dockRoot = document.querySelector('#planet-dock');
@@ -134,6 +141,9 @@ const pauseButton = document.querySelector('#pause-button');
 const pilotModeButton = document.querySelector('#pilot-mode-button');
 const manualControls = document.querySelector('#manual-flight-controls');
 const manualSpeedReadout = document.querySelector('#manual-speed-readout');
+const manualSpeedMeterFill = document.querySelector('#manual-speed-meter-fill');
+const manualRangeReadout = document.querySelector('#manual-range-readout');
+const manualBoostButton = document.querySelector('#manual-boost');
 const main = document.querySelector('main');
 const cockpitUi = document.querySelector('#cockpit-ui');
 const flightCameraToggle = document.querySelector('#flight-camera-toggle');
@@ -204,6 +214,7 @@ const manualThrustInput = new Vector2();
 const manualVelocity = new Vector3();
 const manualForward = new Vector3();
 const manualProposedPosition = new Vector3();
+const manualBoundaryNormal = new Vector3();
 
 const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -972,6 +983,8 @@ let manualPilotLoading = false;
 let manualPilotRequestId = 0;
 let manualNavigationScenery = null;
 let manualCollisionNotice = false;
+let manualBoundaryNotice = false;
+let manualBoostActive = false;
 let exteriorCameraOverride = false;
 let journeyCameraState = 'overview';
 let journeySequence = 0;
@@ -984,7 +997,7 @@ let labelBounds = labelsRoot.getBoundingClientRect();
 let labelAvoidRects = [];
 const flightProgress = document.querySelector('#flight-progress');
 const manualKeys = new Set();
-const manualKeyCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyQ', 'KeyE']);
+const manualKeyCodes = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS', 'KeyQ', 'KeyE', 'ShiftLeft', 'ShiftRight']);
 
 function updateFlightCameraToggle() {
   flightCameraToggle.textContent = exteriorCameraOverride ? 'AUTO CAMERA' : 'EXTERIOR VIEW';
@@ -1069,8 +1082,16 @@ function resetManualControls() {
   manualThrustInput.set(0, 0);
   manualVelocity.set(0, 0, 0);
   manualKeys.clear();
+  manualBoundaryNotice = false;
+  setManualBoost(false);
   resetSteeringStick();
   resetThrustStick();
+}
+
+function setManualBoost(active) {
+  manualBoostActive = active;
+  manualBoostButton.setAttribute('aria-pressed', String(active));
+  manualBoostButton.textContent = active ? 'BOOST ACTIVE' : 'BOOST';
 }
 
 controls.addEventListener('start', () => {
@@ -1084,6 +1105,7 @@ pilotModeButton.addEventListener('click', () => {
   if (manualPilotMode) returnToSystemView();
   else void enterManualPilotMode();
 });
+manualBoostButton.addEventListener('click', () => setManualBoost(!manualBoostActive));
 document.querySelector('#manual-brake').addEventListener('click', () => manualVelocity.set(0, 0, 0));
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 
@@ -1471,20 +1493,33 @@ function updateManualPilot(delta) {
     1,
   );
 
-  ship.rotation.z = MathUtils.euclideanModulo(ship.rotation.z - steeringX * delta * 0.82, Math.PI * 2);
-  ship.rotation.x = MathUtils.clamp(ship.rotation.x - steeringY * delta * 0.62, -Math.PI * 0.48, Math.PI * 0.48);
-  ship.rotation.y = MathUtils.damp(ship.rotation.y, -thrustX * 0.42, 2.4, delta);
+  ship.rotation.z = MathUtils.euclideanModulo(ship.rotation.z - steeringX * delta * 1.05, Math.PI * 2);
+  ship.rotation.x = MathUtils.clamp(ship.rotation.x - steeringY * delta * 0.9, -Math.PI * 0.48, Math.PI * 0.48);
+  ship.rotation.y = MathUtils.damp(ship.rotation.y, -thrustX * 0.42, 3.2, delta);
   manualForward.set(0, 1, 0).applyQuaternion(ship.quaternion).normalize();
-  manualVelocity.addScaledVector(manualForward, -thrustY * 5.2 * delta);
-  manualVelocity.multiplyScalar(Math.exp(-0.24 * delta));
-  manualVelocity.clampLength(0, 12);
+  const boosting = manualBoostActive || manualKeys.has('ShiftLeft') || manualKeys.has('ShiftRight');
+  const maxSpeed = boosting ? 20 : 12;
+  manualVelocity.addScaledVector(manualForward, -thrustY * (boosting ? 9 : 6) * delta);
+  manualVelocity.multiplyScalar(Math.exp(-0.38 * delta));
+  manualVelocity.clampLength(0, maxSpeed);
   manualProposedPosition.copy(ship.position).addScaledVector(manualVelocity, delta);
+  const reachedSystemEdge = clampPointToRadius(manualProposedPosition, manualFlightBoundaryRadius);
 
   const obstacles = getNavigationObstacles(manualNavigationScenery);
   if (segmentIsClear(ship.position, manualProposedPosition, obstacles, ship.userData.collisionRadius)) {
     ship.position.copy(manualProposedPosition);
     manualCollisionNotice = false;
-    cockpitApproach.textContent = 'CLEAR / MANUAL FLIGHT';
+    if (reachedSystemEdge) {
+      manualBoundaryNormal.copy(ship.position).normalize();
+      const outwardSpeed = manualVelocity.dot(manualBoundaryNormal);
+      if (outwardSpeed > 0) manualVelocity.addScaledVector(manualBoundaryNormal, -outwardSpeed);
+      cockpitApproach.textContent = 'SYSTEM EDGE / TURN BACK';
+      if (!manualBoundaryNotice) showToast('Solar-system edge reached. Manual flight stays inside the planetary system.');
+      manualBoundaryNotice = true;
+    } else {
+      if (ship.position.length() < manualFlightBoundaryRadius - 0.5) manualBoundaryNotice = false;
+      cockpitApproach.textContent = 'CLEAR / IN SYSTEM';
+    }
   } else {
     manualVelocity.multiplyScalar(0.15);
     cockpitApproach.textContent = 'OBSTACLE / STEER TO CLEAR';
@@ -1492,7 +1527,10 @@ function updateManualPilot(delta) {
     manualCollisionNotice = true;
   }
 
-  manualSpeedReadout.textContent = `SPEED ${manualVelocity.length().toFixed(1)}`;
+  const speed = manualVelocity.length();
+  manualSpeedReadout.textContent = `SPEED ${speed.toFixed(1)}`;
+  manualSpeedMeterFill.style.width = `${MathUtils.clamp(speed / 20, 0, 1) * 100}%`;
+  manualRangeReadout.textContent = `SYSTEM RANGE ${Math.round(ship.position.length() / manualFlightBoundaryRadius * 100)}%`;
   updateExteriorCamera(delta);
 }
 
@@ -2204,13 +2242,16 @@ document.addEventListener('keyup', event => {
 window.addEventListener('blur', () => manualKeys.clear());
 
 function resize() {
-  const mobileViewport = window.innerWidth < 760;
-  const nextSystemX = window.innerWidth > 1300 ? 7 : window.innerWidth > 760 ? 4 : 0;
+  const compactLandscape = window.innerWidth < 1000
+    && window.innerHeight < 540
+    && window.innerWidth > window.innerHeight;
+  const mobileViewport = window.innerWidth < 760 && !compactLandscape;
+  const nextSystemX = window.innerWidth > 1300 ? 7 : window.innerWidth > 760 && !compactLandscape ? 4 : 0;
   const nextSystemY = mobileViewport ? -5.5 : 0;
   const shiftX = nextSystemX - system.position.x;
   const shiftY = nextSystemY - system.position.y;
   camera.aspect = window.innerWidth / window.innerHeight;
-  camera.fov = mobileViewport ? 54 : 42;
+  camera.fov = compactLandscape ? 48 : mobileViewport ? 54 : 42;
   if (cockpitAssetRoot) cockpitAssetRoot.position.x = window.innerWidth < 760 ? 0.28 : 0;
   system.position.set(nextSystemX, nextSystemY, 0);
   if (!cockpitMode) {
@@ -2227,6 +2268,7 @@ function resize() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 }
 window.addEventListener('resize', resize);
+resize();
 
 function animate() {
   timer.update();

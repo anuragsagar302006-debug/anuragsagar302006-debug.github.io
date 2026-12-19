@@ -4,6 +4,15 @@ const routeSafetyMargin = 0.18;
 const routeCheckSteps = 256;
 const maxAvoidancePoints = 20;
 
+export function clampPointToRadius(point, radius) {
+  if (!Number.isFinite(radius) || radius <= 0) throw new RangeError('Radius must be a positive finite number.');
+  const distanceSquared = point.lengthSq();
+  if (!Number.isFinite(distanceSquared)) throw new TypeError('Point must contain finite coordinates.');
+  if (distanceSquared <= radius * radius) return false;
+  point.multiplyScalar(radius / Math.sqrt(distanceSquared));
+  return true;
+}
+
 function pointSegmentDistanceSquared(point, start, end) {
   const segment = end.clone().sub(start);
   const lengthSquared = segment.lengthSq();

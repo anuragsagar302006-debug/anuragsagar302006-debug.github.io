@@ -28,6 +28,12 @@
         <aside class="identity-rail" aria-label="About Anurag Sagar">
           <h1 id="profile-name">Anurag Sagar</h1>
           <p class="identity-role">AI Automation Developer</p>
+          <div class="pilot-control-guide" aria-label="Manual flight controls">
+            <span>PILOT GUIDE · SOLAR SYSTEM FLIGHT</span>
+            <p><kbd>← →</kbd> yaw · <kbd>↑ ↓</kbd> pitch</p>
+            <p><kbd>W / S</kbd> thrust · <kbd>Q / E</kbd> roll · <kbd>SHIFT</kbd> boost</p>
+            <p>Touch: steer with both sticks. The system edge keeps your ship in orbit.</p>
+          </div>
           <div class="identity-details">
             <p>B.Tech · Artificial Intelligence &amp; Machine Learning<br />IIT Patna × Masai</p>
             <a href="mailto:anuragsagar302006@gmail.com">ANURAGSAGAR302006@GMAIL.COM</a>
@@ -67,8 +73,13 @@
             <div class="manual-flight-status">
               <span>MANUAL FLIGHT</span>
               <strong id="manual-speed-readout">SPEED 0.0</strong>
-              <button id="manual-brake" type="button">BRAKE</button>
-              <small>W/S THRUST · Q/E ROLL</small>
+              <span class="manual-speed-meter" aria-hidden="true"><i id="manual-speed-meter-fill"></i></span>
+              <small id="manual-range-readout">SYSTEM RANGE 0%</small>
+              <div class="manual-flight-actions">
+                <button id="manual-boost" type="button" aria-pressed="false">BOOST</button>
+                <button id="manual-brake" type="button">BRAKE</button>
+              </div>
+              <small class="manual-key-hint">W/S THRUST · Q/E ROLL · SHIFT BOOST</small>
             </div>
             <div class="manual-stick-group">
               <span class="manual-stick-label">ROLL · THRUST</span>
@@ -98,7 +109,7 @@
           <div class="dock-hint" aria-label="Mouse and touch navigation">
             <span class="desktop-navigation-hint"><span class="mouse-icon">↔</span> DRAG TO MOVE <span class="hint-dot">·</span> RIGHT-DRAG TO ORBIT <span class="hint-dot">·</span> SCROLL TO ZOOM</span>
             <span class="mobile-navigation-hint">ONE-FINGER DRAG TO MOVE <span class="hint-dot">·</span> PINCH TO ZOOM</span>
-            <span class="manual-navigation-hint">AUTOPILOT DESTINATIONS · SELECT A PLANET</span>
+            <span class="manual-navigation-hint">AUTOPILOT DESTINATIONS · SELECT A PLANET · SYSTEM EDGE ENFORCED</span>
           </div>
         </section>
 
