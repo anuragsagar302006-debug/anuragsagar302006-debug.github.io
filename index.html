@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#05070c" />
+    <meta
+      name="description"
+      content="Explore Anurag Sagar's work in AI automation, social media systems, and 3D web experiences through an interactive solar system."
+    />
+    <title>Anurag Sagar — Work in Orbit</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="solar-canvas" aria-label="Interactive 3D solar system. Drag to move between planets, right-drag to rotate, and scroll or pinch to zoom. Use Pilot Ship for dual-stick manual flight or select a planet for autopilot."></canvas>
+      <div class="space-wash" aria-hidden="true"></div>
+      <div class="planet-approach-flare" id="planet-approach-flare" aria-hidden="true" hidden></div>
+      <div class="scene-transition" id="scene-transition" aria-hidden="true" hidden></div>
+      <header class="topbar">
+        <div class="topbar-right">
+          <button class="overview-button" id="overview-button" type="button" aria-label="Return to the full solar system view">SYSTEM VIEW <span>↺</span></button>
+          <button class="pilot-mode-button" id="pilot-mode-button" type="button" aria-label="Enter manual spaceship pilot mode" aria-pressed="false">PILOT SHIP</button>
+          <a class="contact-link" href="mailto:anuragsagar302006@gmail.com">LET'S TALK <span>↗</span></a>
+        </div>
+      </header>
+
+      <main>
+        <aside class="identity-rail" aria-label="About Anurag Sagar">
+          <h1 id="profile-name">Anurag Sagar</h1>
+          <p class="identity-role">AI Automation Developer</p>
+          <div class="identity-details">
+            <p>B.Tech · Artificial Intelligence &amp; Machine Learning<br />IIT Patna × Masai</p>
+            <a href="mailto:anuragsagar302006@gmail.com">ANURAGSAGAR302006@GMAIL.COM</a>
+            <a href="https://www.linkedin.com/in/anurag-sagar-83408538a" target="_blank" rel="noreferrer">LINKEDIN PROFILE ↗</a>
+          </div>
+        </aside>
+
+        <div class="cockpit-ui" id="cockpit-ui" aria-live="polite" hidden>
+          <div class="cockpit-ident">
+            <span>FLIGHT DECK / A.S. EXPLORER</span>
+            <strong id="cockpit-destination">DESTINATION LOCK</strong>
+            <span class="cockpit-flight-track" role="progressbar" aria-label="Flight progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="flight-progress"></i></span>
+          </div>
+          <button class="flight-camera-toggle" id="flight-camera-toggle" type="button" aria-pressed="false">EXTERIOR VIEW</button>
+          <div class="cockpit-vector" aria-hidden="true">
+            <i></i><b></b><i></i>
+          </div>
+          <div class="cockpit-readout cockpit-readout-left">
+            <span id="flight-system-label">FLIGHT SYSTEMS</span>
+            <strong id="flight-vector-readout">VECTOR LOCKED</strong>
+            <small id="drive-status-readout">DRIVE / NOMINAL</small>
+          </div>
+          <div class="cockpit-readout cockpit-readout-right">
+            <span>APPROACH</span>
+            <strong id="cockpit-approach">ROUTE PLOTTED</strong>
+            <small id="flight-control-readout">MANUAL CONTROL / STANDBY</small>
+          </div>
+          <div class="manual-flight-controls" id="manual-flight-controls" hidden aria-label="Manual spaceship controls">
+            <div class="manual-stick-group">
+              <span class="manual-stick-label">STEER · PITCH / YAW</span>
+              <div class="virtual-stick" id="steering-stick" role="group" tabindex="0" aria-label="Steering stick: drag to control pitch and yaw">
+                <i class="stick-axis stick-axis-x"></i><i class="stick-axis stick-axis-y"></i>
+                <span class="stick-knob"></span>
+              </div>
+              <small>ARROWS TO STEER</small>
+            </div>
+            <div class="manual-flight-status">
+              <span>MANUAL FLIGHT</span>
+              <strong id="manual-speed-readout">SPEED 0.0</strong>
+              <button id="manual-brake" type="button">BRAKE</button>
+              <small>W/S THRUST · Q/E ROLL</small>
+            </div>
+            <div class="manual-stick-group">
+              <span class="manual-stick-label">ROLL · THRUST</span>
+              <div class="virtual-stick" id="thrust-stick" role="group" tabindex="0" aria-label="Thrust stick: drag to control roll and forward thrust">
+                <i class="stick-axis stick-axis-x"></i><i class="stick-axis stick-axis-y"></i>
+                <span class="stick-knob"></span>
+              </div>
+              <small>UP TO ACCELERATE</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="planet-labels" id="planet-labels" aria-label="Explore portfolio planets"></div>
+
+        <section class="control-dock" aria-label="Solar system controls">
+          <div class="simulation-control">
+            <button id="pause-button" class="icon-button" type="button" aria-label="Pause orbital motion" title="Pause or resume the orbital simulation">
+              <span class="pause-glyph">Ⅱ</span>
+            </button>
+            <div class="simulation-readout">
+              <span class="eyebrow-small">ORBITAL SIMULATION</span>
+              <label for="speed-control"><span id="speed-value">3×</span> <input id="speed-control" type="range" min="1" max="30" step="1" value="3" aria-label="Simulation speed" /></label>
+            </div>
+          </div>
+          <div class="dock-divider"></div>
+          <nav class="planet-dock" id="planet-dock" aria-label="Select a portfolio planet"></nav>
+          <div class="dock-hint" aria-label="Mouse and touch navigation">
+            <span class="desktop-navigation-hint"><span class="mouse-icon">↔</span> DRAG TO MOVE <span class="hint-dot">·</span> RIGHT-DRAG TO ORBIT <span class="hint-dot">·</span> SCROLL TO ZOOM</span>
+            <span class="mobile-navigation-hint">ONE-FINGER DRAG TO MOVE <span class="hint-dot">·</span> PINCH TO ZOOM</span>
+            <span class="manual-navigation-hint">AUTOPILOT DESTINATIONS · SELECT A PLANET</span>
+          </div>
+        </section>
+
+        <aside class="planet-panel" id="planet-panel" aria-labelledby="panel-title" aria-hidden="true">
+          <div class="panel-topline">
+            <span class="panel-kicker" id="panel-kicker"></span>
+            <button class="panel-close" id="panel-close" type="button" aria-label="Close planet details">×</button>
+          </div>
+          <div class="panel-heading">
+            <span class="panel-index" id="panel-index"></span>
+            <div><p class="panel-overline" id="panel-overline"></p><h2 id="panel-title"></h2></div>
+          </div>
+          <p class="panel-description" id="panel-description"></p>
+          <p class="moon-summary" id="moon-summary" hidden></p>
+          <div class="panel-rule"></div>
+          <ul class="panel-list" id="panel-list"></ul>
+          <div class="panel-bottom">
+            <a class="panel-cta" id="panel-cta" href="#" target="_blank" rel="noreferrer">EXPLORE <span>↗</span></a>
+            <span class="panel-orbit-note" id="panel-note"></span>
+          </div>
+        </aside>
+      </main>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

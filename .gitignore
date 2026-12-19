@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.vite/
+assets/blender/
+assets/source/
+public/assets/orbital-cockpit.blend
